@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz de Capitales - Nivel Fácil</title>
+    <style>
+        :root {
+            --primary: #0ea5e9;
+            --success: #22c55e;
+            --error: #ef4444;
+            --bg: #f0f9ff;
+            --text: #0f172a;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        #app {
+            background: white;
+            width: 90%;
+            max-width: 450px;
+            padding: 2.5rem;
+            border-radius: 24px;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .hidden { display: none; }
+
+        input[type="text"] {
+            width: 80%;
+            padding: 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            margin: 20px 0;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        input[type="text"]:focus { border-color: var(--primary); }
+
+        button {
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+
+        .btn-start {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+        }
+
+        .btn-start:hover { background: #0284c7; transform: scale(1.02); }
+
+        #question-box {
+            margin: 25px 0;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 15px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .country-name {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--primary);
+            display: block;
+            margin-top: 10px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .opt-btn {
+            background: white;
+            border: 2px solid #e2e8f0;
+            padding: 15px 5px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+        }
+
+        .opt-btn:hover:not(:disabled) { border-color: var(--primary); background: #f0f9ff; }
+
+        .correct { background: var(--success) !important; color: white; border-color: var(--success); }
+        .wrong { background: var(--error) !important; color: white; border-color: var(--error); }
+
+        .header-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            background: #f1f5f9;
+            padding: 8px 15px;
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+        }
+
+        th { background: var(--primary); color: white; padding: 10px; border-radius: 5px 5px 0 0; }
+        td { padding: 10px; border-bottom: 1px solid #e2e8f0; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="screen-welcome">
+        <h1 style="margin-top:0">🏙️ Quiz Capitales</h1>
+        <p>Adivina la capital de <b>50 países</b> conocidos.</p>
+        <p style="font-size: 0.8rem; color: #64748b;">+5 acierto | -2 fallo</p>
+        <input type="text" id="player-name" placeholder="Tu nombre" maxlength="12">
+        <br>
+        <button class="btn-start" onclick="initGame()">Comenzar</button>
+    </div>
+
+    <div id="screen-game" class="hidden">
+        <div class="header-stats">
+            <span>Puntos: <span id="score" style="color:var(--primary)">0</span></span>
+            <span id="counter">1 / 50</span>
+        </div>
+        <div id="question-box">
+            ¿Cuál es la capital de?
+            <span class="country-name" id="target-country">---</span>
+        </div>
+        <div class="options-grid" id="options"></div>
+    </div>
+
+    <div id="screen-end" class="hidden">
+        <h2>🎉 ¡Excelente!</h2>
+        <p>Puntuación obtenida: <b id="final-score" style="font-size: 1.5rem; color: var(--primary);">0</b></p>
+        <h3>🏆 Ranking Top 5</h3>
+        <table>
+            <thead><tr><th>Pos</th><th>Nombre</th><th>Pts</th></tr></thead>
+            <tbody id="ranking-body"></tbody>
+        </table>
+        <br>
+        <button class="btn-start" onclick="location.reload()">Jugar de nuevo</button>
+    </div>
+</div>
+
+<script>
+    const DATA = [
+        {p:"España", c:"Madrid"}, {p:"Francia", c:"París"}, {p:"Italia", c:"Roma"}, {p:"Alemania", c:"Berlín"},
+        {p:"Reino Unido", c:"Londres"}, {p:"Portugal", c:"Lisboa"}, {p:"Grecia", c:"Atenas"}, {p:"Rusia", c:"Moscú"},
+        {p:"Japón", c:"Tokio"}, {p:"China", c:"Pekín"}, {p:"EE.UU.", c:"Washington D.C."}, {p:"México", c:"CDMX"},
+        {p:"Argentina", c:"Buenos Aires"}, {p:"Brasil", c:"Brasilia"}, {p:"Egipto", c:"El Cairo"}, {p:"Colombia", c:"Bogotá"},
+        {p:"Perú", c:"Lima"}, {p:"Chile", c:"Santiago"}, {p:"Uruguay", c:"Montevideo"}, {p:"Cuba", c:"La Habana"},
+        {p:"Canadá", c:"Ottawa"}, {p:"Australia", c:"Camberra"}, {p:"Países Bajos", c:"Ámsterdam"}, {p:"Bélgica", c:"Bruselas"},
+        {p:"Suiza", c:"Berna"}, {p:"Suecia", c:"Estocolmo"}, {p:"Noruega", c:"Oslo"}, {p:"Dinamarca", c:"Copenhague"},
+        {p:"Finlandia", c:"Helsinki"}, {p:"Polonia", c:"Varsovia"}, {p:"Austria", c:"Viena"}, {p:"Irlanda", c:"Dublín"},
+        {p:"Turquía", c:"Ankara"}, {p:"India", c:"Nueva Delhi"}, {p:"Corea del Sur", c:"Seúl"}, {p:"Tailandia", c:"Bangkok"},
+        {p:"Israel", c:"Jerusalén"}, {p:"Marruecos", c:"Rabat"}, {p:"Sudáfrica", c:"Pretoria"}, {p:"Venezuela", c:"Caracas"},
+        {p:"Ecuador", c:"Quito"}, {p:"Panamá", c:"Panamá"}, {p:"Costa Rica", c:"San José"}, {p:"Paraguay", c:"Asunción"},
+        {p:"Bolivia", c:"Sucre"}, {p:"Rep. Dominicana", c:"Santo Domingo"}, {p:"Rep. Checa", c:"Praga"}, {p:"Hungría", c:"Budapest"},
+        {p:"Rumanía", c:"Bucarest"}, {p:"Indonesia", c:"Yakarta"}
+    ];
+
+    let current = 0, score = 0, name = "", gameData = [];
+
+    function initGame() {
+        name = document.getElementById('player-name').value.trim() || "Jugador";
+        gameData = [...DATA].sort(() => Math.random() - 0.5);
+        document.getElementById('screen-welcome').classList.add('hidden');
+        document.getElementById('screen-game').classList.remove('hidden');
+        renderStep();
+    }
+
+    function renderStep() {
+        if (current >= 50) return showEnd();
+        const item = gameData[current];
+        document.getElementById('target-country').innerText = item.p;
+        document.getElementById('counter').innerText = `${current + 1} / 50`;
+
+        let opts = [item.c];
+        while(opts.length < 4) {
+            let r = DATA[Math.floor(Math.random()*DATA.length)].c;
+            if(!opts.includes(r)) opts.push(r);
+        }
+        opts.sort(() => Math.random() - 0.5);
+
+        const box = document.getElementById('options');
+        box.innerHTML = '';
+        opts.forEach(o => {
+            const b = document.createElement('button');
+            b.className = 'opt-btn';
+            b.innerText = o;
+            b.onclick = () => check(o, item.c, b);
+            box.appendChild(b);
+        });
+    }
+
+    function check(sel, ans, el) {
+        const btns = document.querySelectorAll('.opt-btn');
+        btns.forEach(b => b.disabled = true);
+        if(sel === ans) { el.classList.add('correct'); score += 5; }
+        else { el.classList.add('wrong'); score -= 2; btns.forEach(b => { if(b.innerText === ans) b.classList.add('correct'); }); }
+        document.getElementById('score').innerText = score;
+        setTimeout(() => { current++; renderStep(); }, 1000);
+    }
+
+    function showEnd() {
+        document.getElementById('screen-game').classList.add('hidden');
+        document.getElementById('screen-end').classList.remove('hidden');
+        document.getElementById('final-score').innerText = score;
+        let rank = JSON.parse(localStorage.getItem('rank_capitals') || '[]');
+        rank.push({n: name, s: score});
+        rank.sort((a,b) => b.s - a.s);
+        rank = rank.slice(0, 5);
+        localStorage.setItem('rank_capitals', JSON.stringify(rank));
+        document.getElementById('ranking-body').innerHTML = rank.map((r, i) => `<tr><td>#${i+1}</td><td>${r.n}</td><td>${r.s}</td></tr>`).join('');
+    }
+</script>
+</body>
+</html>
